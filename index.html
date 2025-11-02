@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heart Animation</title>
+    <style>
+        /* General page styling */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000; /* Black background */
+            color: #fff;
+            overflow: hidden; /* Hide scrollbars */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* The canvas for the heart animation */
+        #particle-heart {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1; /* Behind the text */
+        }
+
+        /* This is the text from the video */
+        .Love__You {
+            /* Using the exact styles from the video */
+            color: #fff;
+            /* 'My love' is not a standard font, so we'll use a fallback */
+            font-family: 'cursive', 'Times New Roman', Times, serif; 
+            font-size: 2.5rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px #ff0000, 0 0 10px #ff0000; /* Added a red glow */
+            
+            /* Positioning the text */
+            position: relative; /* Make it relative to the body */
+            z-index: 2; /* In front of the canvas */
+            text-align: center;
+            
+            /* The video shows text 'below' the heart, so we'll push the heart up */
+            /* This 'margin-bottom: 300px' from the video is a bit strange,
+               so I'll use a more modern flexbox approach for centering.
+               Let's position the text lower on the screen. */
+            margin-top: 300px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="Love__You">
+    </div>
+
+    <canvas id="particle-heart"></canvas>
+
+    <script>
+        // --- JavaScript for the Particle Heart Animation ---
+
+        const canvas = document.getElementById('particle-heart');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particles = [];
+        const numParticles = 3000; // More particles = denser heart
+
+        // Particle class
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 2 + 1; // Small particles
+                this.speed = Math.random() * 1 + 0.5;
+                this.color = `hsl(0, 100%, ${Math.random() * 50 + 50}%)`; // Shades of red/pink
+                this.life = Math.random() * 200 + 100;
+                this.initialLife = this.life;
+            }
+
+            // Update particle position and life
+            update() {
+                this.life--;
+                if (this.life <= 0) {
+                    // Reset particle
+                    const newPos = getHeartPosition();
+                    this.x = newPos.x;
+                    this.y = newPos.y;
+                    this.life = this.initialLife;
+                }
+                
+                // Add a little 'jiggle'
+                this.x += (Math.random() - 0.5) * 0.5;
+                this.y += (Math.random() - 0.5) * 0.5;
+            }
+
+            // Draw the particle
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.life / this.initialLife; // Fade out
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        // Parametric equation for a heart shape
+        // This is the "magic" that defines the heart's path
+        function getHeartPosition() {
+            const t = Math.random() * 2 * Math.PI; // Random angle
+            const scale = Math.random() * 10 + 10; // Scale of the heart
+
+            // Heart equation
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+            // Center on screen and apply scale
+            return {
+                x: x * scale + canvas.width / 2,
+                y: y * scale + canvas.height / 2 - 100 // Move heart up a bit
+            };
+        }
+
+        // Create all the particles
+        function init() {
+            particles = [];
+            for (let i = 0; i < numParticles; i++) {
+                const pos = getHeartPosition();
+                particles.push(new Particle(pos.x, pos.y));
+            }
+        }
+
+        // The main animation loop
+        function animate() {
+            // Clear the canvas with a faint trail for a "glowing" effect
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            requestAnimationFrame(animate); // Keep the loop running
+        }
+
+        // Handle window resizing
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            init(); // Re-initialize particles on resize
+        });
+
+        // Start everything!
+        init();
+        animate();
+    </script>
+
+</body>
+</html>
